@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova</title>
+<meta name="description" content="Betaflight kartındaki gerçek ayarlarla, kendi kumandanla uçtuğun tarayıcı tabanlı drone simülatörü.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%231b2226' stroke-width='3'><path d='M8 8l16 16M24 8L8 24'/></g><g fill='%23c4302b'><circle cx='7' cy='7' r='5'/><circle cx='25' cy='7' r='5'/></g><g fill='%231b2226'><circle cx='7' cy='25' r='5'/><circle cx='25' cy='25' r='5'/></g></svg>">
+<link rel="stylesheet" href="css/stil.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<div id="sahne"></div>
+<div id="gosterge"><b id="yuk">0,0<small>m</small></b><span id="mod">Yerde</span><span id="hizlar"></span></div>
+<div id="bilgi" role="status"></div>
+<div id="olay" role="status" hidden></div>
+
+<aside id="panel">
+  <header><h1>Prova <small>Betaflight uçuş provası</small></h1><button id="gizle" class="sade">Gizle</button></header>
+  <div id="kartDurum"><i></i><div><strong id="kdBaslik">Kart bağlı değil</strong><span id="kdAlt">Klavye ya da USB kumanda ile de uçabilirsin</span></div><button id="kes" class="sade" hidden>Bağlantıyı kes</button></div>
+  <nav role="tablist" id="sekmeler"><button role="tab" data-s="ucus" aria-selected="true">Uçuş</button><button role="tab" data-s="ayar" aria-selected="false">Ayarlar</button><button role="tab" data-s="cli" aria-selected="false">CLI</button></nav>
+
+  <div class="icerik" data-s="ucus">
+    <section id="kontrolBolum" hidden><h2>Uçuş öncesi kontrol</h2>
+      <ul id="kontrolListe"></ul>
+      <label class="satir sol"><input type="checkbox" id="elKamera"> Kamera görüntüsünü gözlükte ya da ekranda gördüm</label>
+      <label class="satir sol"><input type="checkbox" id="elMotor"> Pervanesiz motor testinde dönüş yönleri doğru</label>
+      <button id="otoAlgila" class="genis">Oto kalkış anahtarını bul</button>
+      <p class="not" id="kontrolOzet"></p>
+    </section>
+    <section><h2>Uçuş kartı</h2>
+      <div class="ikili"><button id="btBaglan" class="ana">Bluetooth ile bağlan</button><button id="usbBaglan">USB ile bağlan</button></div>
+      <p class="not" id="baglantiNot">Bağlanmadan önce pervaneleri sök.</p>
+    </section>
+    <section><h2>Kumanda</h2>
+      <div class="secim" id="kaynak"><button data-v="kart">Karttan</button><button data-v="usb">USB kumanda</button><button data-v="klavye">Klavye</button></div>
+      <p class="not" id="kaynakNot"></p>
+      <div id="usbAyar" hidden><table id="atama"></table><button id="atamaSifir" class="sade">Atamaları sıfırla</button></div>
+      <dl id="tuslar" hidden><dt><kbd>Boşluk</kbd></dt><dd>Motorları aç, kapat</dd><dt><kbd>T</kbd></dt><dd>Otomatik kalkış, iniş</dd><dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Gaz</dd><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Dönüş</dd><dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Yön</dd><dt><kbd>H</kbd></dt><dd>Gazı askıda durma noktasına getir</dd></dl>
+    </section>
+    <section><h2>Otomatik kalkış ve iniş</h2>
+      <label class="satir">Açık <input type="checkbox" id="oto" checked></label>
+      <label class="satir">Anahtar <select id="otoKanal"><option value="4">AUX1</option><option value="5">AUX2</option><option value="6" selected>AUX3</option><option value="7">AUX4</option></select></label>
+      <label class="satir">Yükseklik <span><input type="range" id="kalkisH" min="0.5" max="3" step="0.5" value="1"><output id="kalkisHV">1 m</output></span></label>
+      <p class="not">Anahtarı açınca kalkar ve bekler, kapatınca iner. Yalnız simülasyonda çalışır.</p>
+    </section>
+    <details><summary>Ortam ve kamera</summary><section>
+      <div class="secim" id="isik"><button data-v="gunduz" aria-pressed="true">Gündüz</button><button data-v="aksam">Gün batımı</button></div>
+      <div class="secim" id="kamera"><button data-v="pilot" aria-pressed="true">Pilot</button><button data-v="takip">Takip</button><button data-v="yakin">Yakın</button><button data-v="ust">Üst</button></div>
+      <label class="satir">Rüzgar <span><input type="range" id="ruzgar" min="0" max="8" step="0.5" value="0"><output id="ruzgarV">0 m/s</output></span></label>
+      <label class="satir">Motor sesi <input type="checkbox" id="ses"></label>
+      <label class="satir">Kartın gerçek yönü <select id="kartHata"><option value="0">Ayardaki gibi</option><option value="90">90° dönük</option><option value="180">180° ters</option></select></label>
+      <p class="not">Fareyle sürükleyince kamera döner, tekerlek yakınlaştırır.</p>
+    </section></details>
+    <button id="bastan" class="genis">Baştan başla</button>
+    <section id="durusBolum" hidden><h2>Gerçek drone'un duruşu</h2><p id="gercek">Kart bağlı değil</p><p class="not">Burnu elinle aşağı eğ. Burada "burun aşağı" yazmalı, yoksa kart yönü yanlıştır.</p></section>
+  </div>
+
+  <div class="icerik" data-s="ayar" hidden>
+    <p class="not" id="ayarKaynak"></p>
+    <input type="search" id="ara" placeholder="Bütün ayarlarda ara, örnek: angle" aria-label="Bütün ayarlarda ara">
+    <div id="ayarlar"></div>
+  </div>
+
+  <div class="icerik" data-s="cli" hidden>
+    <div class="secim" id="cliGorunum"><button data-v="degisen" aria-pressed="true">Komut yaz</button><button data-v="kart">Karttaki ayarlar</button></div>
+    <div id="cliYaz">
+      <p class="not">Ayarlar sekmesindeki değişikliklerin burada komut olarak görünür. Kendin de yazabilir ya da yapıştırabilirsin.</p>
+      <textarea id="cliMetin" spellcheck="false" autocomplete="off" placeholder="set angle_limit = 20" aria-label="CLI komutları"></textarea>
+      <div class="ikili"><button id="cliDene">Simülasyonda dene</button><button id="cliKopya">Kopyala</button></div>
+      <button id="kartaYaz" class="ana genis">Karta yaz…</button>
+      <button id="geriGetir" class="sade" hidden>Önceki değerlerin komutlarını getir</button>
+      <p class="not" id="cliNot"></p>
+    </div>
+    <div id="cliKart" hidden>
+      <div class="ikili"><button id="dumpKopya">Hepsini kopyala</button><button id="dumpIndir">Yedek indir</button></div>
+      <button id="yenile" class="genis">Karttan yeniden oku</button>
+      <pre id="dump" tabindex="0"></pre>
+    </div>
+  </div>
+  <footer id="degisiklik" hidden><span id="degSayi"></span><button id="degCli">CLI komutları</button><button id="degVazgec" class="sade">Vazgeç</button></footer>
+</aside>
+<button id="goster" hidden>Paneli göster</button>
+
+<div id="alt">
+  <div id="kayitlar" hidden>
+    <div class="kbas"><div class="secim" id="kayitTur"><button data-v="olay" aria-pressed="true">Olaylar</button><button data-v="ucus">Uçuşlar</button><button data-v="kart">Kart verisi</button></div><span id="kayitOzet"></span><button id="kayitIndir">İndir</button><button id="kayitTemizle" class="sade">Temizle</button></div>
+    <div class="ktablo" tabindex="0"><table id="kayitTablo"></table></div>
+  </div>
+  <div id="serit">
+    <canvas id="cubuklar" aria-label="Kumanda çubukları"></canvas>
+    <div id="anahtarlar"></div>
+    <canvas id="grafik" aria-label="Yükseklik grafiği"></canvas>
+    <button id="kayitAc" aria-expanded="false">Kayıtlar</button>
+  </div>
+</div>
+
+<div id="basla"><div>
+  <h2>Nasıl uçacaksın?</h2>
+  <p>Halkalardan geçerek yön kontrolünü çalış.</p>
+  <button class="ana" data-b="usb">Kumandayla: kart USB ile</button><button data-b="bt">Kumandayla: kart Bluetooth ile</button><button class="sade" data-b="klavye">Klavyeyle uç</button>
+  <p class="not" id="destekNot" hidden>Bu tarayıcı karta bağlanamıyor. Bilgisayarda Chrome ya da Edge kullan. Kartsız uçabilirsin.</p>
+</div></div>
+
+<dialog id="guvenlik"><h2>Önce pervaneleri sök</h2><p class="uyari tehlike"><strong>Pervaneler takılıyken bağlanma.</strong> Gerçek motorlar bir hatayla dönebilir ve ciddi yaralanmaya yol açar.</p><label class="satir sol"><input type="checkbox" class="gkontrol"> Dört pervanenin dördünü de söktüm</label><label class="satir sol"><input type="checkbox" class="gkontrol"> Drone'un yanında kimse yok, ellerim motorlardan uzak</label><label class="satir sol"><input type="checkbox" class="gkontrol"> Gerçek uçuştan önce USB'yi ve bataryayı çıkarıp yeniden takacağım</label><div class="ikili"><button id="guvenlikBaglan" class="ana" disabled>Bağlan</button><button id="guvenlikVazgec">Vazgeç</button></div></dialog>
+<dialog id="onay"><h2>Karta yazılsın mı?</h2><p>Aşağıdaki komutlar gerçek karta kalıcı olarak yazılacak. Önce mevcut ayarların yedeği indirilecek.</p><div id="onayListe"></div><p class="uyari" id="onayUyari" hidden></p><label class="satir sol"><input type="checkbox" id="onaySokulu"> Pervaneler sökülü</label><div class="ikili"><button id="onayYaz" class="ana" disabled>Karta yaz</button><button id="onayVazgec">Vazgeç</button></div></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
